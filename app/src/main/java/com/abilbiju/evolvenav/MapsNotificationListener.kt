@@ -38,16 +38,16 @@ class MapsNotificationListener : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
 
-        // Only process Google Maps notifications
+        // Ignore notifications from apps other than Google Maps
         if (sbn.packageName != MAPS_PACKAGE) {
             return
         }
 
-        // Extract navigation instruction
+        // Extract the navigation instruction
         val navigation = NavigationFormatter.extract(sbn)
             ?: return
 
-        // Display formatted navigation instruction
+        // Forward it to the watch
         showNavigationNotification(navigation.instruction)
     }
 
@@ -72,10 +72,9 @@ class MapsNotificationListener : NotificationListenerService() {
 
     private fun showNavigationNotification(instruction: String) {
 
-        // Format the raw Google Maps instruction
         val formatted = NavigationFormatter.format(instruction)
 
-        // Intent to open EvolveNav
+        // Opens EvolveNav when the notification is tapped
         val openApp = Intent(
             this,
             MainActivity::class.java
@@ -89,17 +88,13 @@ class MapsNotificationListener : NotificationListenerService() {
                 PendingIntent.FLAG_IMMUTABLE
         )
 
-        // Build notification
-        val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-
-            Notification.Builder(this, CHANNEL_ID)
-
-        } else {
-
-            @Suppress("DEPRECATION")
-            Notification.Builder(this)
-        }
-            .setSmallIcon(android.R.drawable.ic_menu_directions)
+        val notification = Notification.Builder(
+            this,
+            CHANNEL_ID
+        )
+            .setSmallIcon(
+                android.R.drawable.ic_menu_directions
+            )
             .setContentTitle(formatted.heading)
             .setContentText(formatted.message)
             .setStyle(
@@ -113,8 +108,7 @@ class MapsNotificationListener : NotificationListenerService() {
             .setContentIntent(pendingIntent)
             .build()
 
-        // Reuse the same ID so instructions update instead of
-        // creating a separate notification every time
+        // Reuse the same notification ID to update the instruction
         notificationManager.notify(
             NOTIFICATION_ID,
             notification
@@ -124,13 +118,9 @@ class MapsNotificationListener : NotificationListenerService() {
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         super.onNotificationRemoved(sbn)
 
-        // Remove our notification when Google Maps navigation ends
+        // Clear our notification when the Maps notification is removed
         if (sbn.packageName == MAPS_PACKAGE) {
             notificationManager.cancel(NOTIFICATION_ID)
         }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
     }
 }

@@ -1,14 +1,31 @@
 
-- name: Inspect repository structure
-  run: |
-    echo "Current directory:"
-    pwd
+name: EvolveNav APK Builder
 
-    echo "Repository files:"
-    ls -la
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
 
-    echo "Searching for Gradle wrapper:"
-    find . -name gradlew -type f
+jobs:
+  inspect:
+    name: Inspect Android Project
+    runs-on: ubuntu-latest
 
-    echo "Searching for Android project:"
-    find . -name settings.gradle -o -name settings.gradle.kts
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Inspect repository structure
+        run: |
+          echo "Current directory:"
+          pwd
+
+          echo "Repository files:"
+          ls -la
+
+          echo "Searching for Gradle wrapper:"
+          find . -name gradlew -type f
+
+          echo "Searching for Android project:"
+          find . \( -name settings.gradle -o -name settings.gradle.kts \) -type f

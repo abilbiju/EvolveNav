@@ -1,36 +1,14 @@
 
-name: Build EvolveNav APK
+- name: Inspect repository structure
+  run: |
+    echo "Current directory:"
+    pwd
 
-on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
+    echo "Repository files:"
+    ls -la
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
+    echo "Searching for Gradle wrapper:"
+    find . -name gradlew -type f
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Set up Java
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-
-      - name: Make Gradle Wrapper executable
-        run: chmod +x gradlew
-
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: EvolveNav-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+    echo "Searching for Android project:"
+    find . -name settings.gradle -o -name settings.gradle.kts

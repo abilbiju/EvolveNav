@@ -2,6 +2,7 @@
 package com.abilbiju.evolvenav
 
 import android.Manifest
+import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -18,9 +19,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : Activity() {
 
     private val channelId =
         MapsNotificationListener.CHANNEL_ID
@@ -63,21 +63,14 @@ class MainActivity : AppCompatActivity() {
 
         createNotificationChannel()
         requestNotificationPermission()
-
         buildDashboard()
     }
 
     private fun buildDashboard() {
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(20), dp(16), dp(20))
-        }
-
-        val scrollView = ScrollView(this)
-
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(20), dp(16), dp(20))
         }
 
         val heading = TextView(this).apply {
@@ -96,34 +89,38 @@ class MainActivity : AppCompatActivity() {
         content.addView(heading)
         content.addView(subtitle)
 
-        // Notification access button
-        content.addView(createButton("Enable Notification Access") {
-            startActivity(
-                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-            )
-        })
+        content.addView(
+            createButton("Enable Notification Access") {
+                startActivity(
+                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                )
+            }
+        )
 
-        // Test All button
-        content.addView(createButton("▶ TEST ALL DIRECTIONS") {
-            startTestAll()
-        })
+        content.addView(
+            createButton("▶ TEST ALL DIRECTIONS") {
+                startTestAll()
+            }
+        )
 
-        // Stop test button
-        content.addView(createButton("■ STOP TEST") {
-            stopTestAll()
-        })
+        content.addView(
+            createButton("■ STOP TEST") {
+                stopTestAll()
+            }
+        )
 
-        content.addView(createSectionTitle("Individual Direction Tests"))
+        content.addView(
+            createSectionTitle("Individual Direction Tests")
+        )
 
-        testDirections.forEachIndexed { index, direction ->
+        testDirections.forEach { direction ->
 
             val formatted = NavigationFormatter.format(direction)
 
-            val buttonText =
-                "${formatted.heading}\n$direction"
-
             content.addView(
-                createButton(buttonText) {
+                createButton(
+                    "${formatted.heading}\n$direction"
+                ) {
                     stopTestAll()
                     sendTestNotification(direction)
                 }
@@ -134,18 +131,16 @@ class MainActivity : AppCompatActivity() {
             createButton("Clear Navigation Notification") {
                 stopTestAll()
 
-                val manager = getSystemService(
+                getSystemService(
                     NotificationManager::class.java
-                )
-
-                manager.cancel(notificationId)
+                ).cancel(notificationId)
             }
         )
 
+        val scrollView = ScrollView(this)
         scrollView.addView(content)
-        root.addView(scrollView)
 
-        setContentView(root)
+        setContentView(scrollView)
     }
 
     private fun createSectionTitle(title: String): TextView {
@@ -163,6 +158,7 @@ class MainActivity : AppCompatActivity() {
     ): Button {
 
         return Button(this).apply {
+
             this.text = text
             isAllCaps = false
 
@@ -190,10 +186,6 @@ class MainActivity : AppCompatActivity() {
 
         val formatted = NavigationFormatter.format(instruction)
 
-        val manager = getSystemService(
-            NotificationManager::class.java
-        )
-
         val notification = Notification.Builder(
             this,
             channelId
@@ -211,6 +203,10 @@ class MainActivity : AppCompatActivity() {
             .setOnlyAlertOnce(true)
             .setAutoCancel(false)
             .build()
+
+        val manager = getSystemService(
+            NotificationManager::class.java
+        )
 
         manager.notify(
             notificationId,
@@ -240,7 +236,7 @@ class MainActivity : AppCompatActivity() {
 
         Toast.makeText(
             this,
-            "Starting navigation test",
+            "Starting all direction tests",
             Toast.LENGTH_SHORT
         ).show()
 
@@ -257,7 +253,7 @@ class MainActivity : AppCompatActivity() {
 
             Toast.makeText(
                 this,
-                "All direction tests completed!",
+                "All 22 tests completed!",
                 Toast.LENGTH_LONG
             ).show()
 
@@ -297,15 +293,13 @@ class MainActivity : AppCompatActivity() {
                 "Navigation Updates",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "EvolveNav navigation test notifications"
+                description = "EvolveNav navigation notifications"
                 setShowBadge(false)
             }
 
-            val manager = getSystemService(
+            getSystemService(
                 NotificationManager::class.java
-            )
-
-            manager.createNotificationChannel(channel)
+            ).createNotificationChannel(channel)
         }
     }
 
@@ -317,6 +311,7 @@ class MainActivity : AppCompatActivity() {
                     Manifest.permission.POST_NOTIFICATIONS
                 ) != PackageManager.PERMISSION_GRANTED
             ) {
+
                 requestPermissions(
                     arrayOf(Manifest.permission.POST_NOTIFICATIONS),
                     100
@@ -326,11 +321,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun dp(value: Int): Int {
-        return (value * resources.displayMetrics.density).toInt()
+        return (
+            value * resources.displayMetrics.density
+        ).toInt()
     }
 
     override fun onDestroy() {
-        stopTestAll()
+        testAllRunning = false
+        handler.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
 }

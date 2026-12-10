@@ -2,30 +2,45 @@
 name: EvolveNav APK Builder
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
-  inspect:
-    name: Inspect Android Project
+  build:
+    name: Build EvolveNav APK
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Inspect repository structure
-        run: |
-          echo "Current directory:"
-          pwd
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
 
-          echo "Repository files:"
-          ls -la
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-          echo "Searching for Gradle wrapper:"
-          find . -name gradlew -type f
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.9.3'
 
-          echo "Searching for Android project:"
-          find . \( -name settings.gradle -o -name settings.gradle.kts \) -type f
+      - name: Generate Gradle Wrapper
+        run: gradle wrapper --gradle-version 9.9.3 --distribution-type bin
+
+      - name: Make Wrapper Executable
+        run: chmod +x gradlew
+
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: EvolveNav-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
